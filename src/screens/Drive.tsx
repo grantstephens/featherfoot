@@ -99,7 +99,14 @@ export function DriveScreen() {
   useEffect(() => {
     let cancelled = false;
     void store.trips().then((trips) => {
-      if (!cancelled) setLifetimeAverage(computeStats(trips).averageScore);
+      if (cancelled) return;
+      setLifetimeAverage(computeStats(trips).averageScore);
+      // Deleting the history from Settings takes the last drive's card with it.
+      if (trips.length === 0) {
+        setLastTrip(null);
+        setSummary(null);
+        setMilestone(null);
+      }
     });
     return () => {
       cancelled = true;
@@ -292,9 +299,15 @@ export function DriveScreen() {
       seconds: Math.round(engine.seconds),
       score: engine.score,
     };
-    const priorTrips = await store.trips();
+    let priorTrips: Trip[];
+    try {
+      priorTrips = await store.trips();
+      await store.putTrip(trip);
+    } catch (err) {
+      await notify('Could not save drive', err instanceof Error ? err.message : 'The drive could not be saved.');
+      return;
+    }
     const priorBest = computeStats(priorTrips).bestScore;
-    await store.putTrip(trip);
     setLastTrip(trip);
     setSummary(breakdown ? { breakdown, tripNumber: priorTrips.length + 1, offScreenSeconds } : null);
     if (priorBest !== null && trip.score > priorBest) {
