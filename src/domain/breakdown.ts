@@ -382,7 +382,8 @@ export class DriveBreakdown {
     let turning = 0;
     for (const i of usable) {
       const yaw = yaws[i]!;
-      if (Math.abs(yaw) < TURNING_YAW_RAD_S) continue;
+      // Written so that NaN (no gyroscope reading at this moment) is skipped too.
+      if (!(Math.abs(yaw) >= TURNING_YAW_RAD_S)) continue;
       c = add(c, scale(forces[i]!, yaw));
       turning++;
     }
@@ -395,7 +396,7 @@ export class DriveBreakdown {
     let sidePower = 0;
     for (const i of usable) {
       const yaw = yaws[i]!;
-      if (Math.abs(yaw) < TURNING_YAW_RAD_S) continue;
+      if (!(Math.abs(yaw) >= TURNING_YAW_RAD_S)) continue;
       const side = dot(forces[i]!, left);
       cov += yaw * side;
       yawPower += yaw * yaw;
@@ -462,11 +463,13 @@ function countEvents(series: number[], times: number[], threshold: number): numb
     start = null;
   };
   for (let i = 0; i < series.length; i++) {
-    if (series[i]! >= threshold) {
+    const over = series[i]! >= threshold;
+    // A stretch ends after a long enough dip, or at a hole in `times` (moments
+    // set aside as not driving), which must not count towards its length.
+    if (start !== null && times[i]! - times[lastOn]! > (over ? MAX_GAP_S : EVENT_GAP_S)) close();
+    if (over) {
       if (start === null) start = i;
       lastOn = i;
-    } else if (start !== null && times[i]! - times[lastOn]! > EVENT_GAP_S) {
-      close();
     }
   }
   close();

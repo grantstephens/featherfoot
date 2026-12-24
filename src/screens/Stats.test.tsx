@@ -67,4 +67,5 @@ test('improvementText reads as plain language in both directions', () => {
   expect(improvementText(20)).toMatch(/up 20/i);
   expect(improvementText(-15)).toMatch(/down 15/i);
   expect(improvementText(0)).toMatch(/steady/i);
+  expect(improvementText(1.2)).toContain('1 percentage point over');
 });

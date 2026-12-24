@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { PaperProvider } from 'react-native-paper';
 
+import { files } from '../../jest/fakeFileSystem';
 import { DriveProvider } from '../DriveContext';
 import type { Store } from '../domain/store';
 import { openNodeSqlite } from '../storage/nodeSqlite';
@@ -20,6 +21,8 @@ const { confirm, notify } = require('../platform/confirm') as {
 jest.mock('../platform/motion');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { startMotion } = require('../platform/motion') as { startMotion: jest.Mock };
+
+jest.mock('expo-file-system', () => require('../../jest/fakeFileSystem'));
 
 jest.mock('expo-keep-awake', () => ({
   activateKeepAwakeAsync: jest.fn().mockResolvedValue(undefined),
@@ -53,6 +56,7 @@ beforeEach(async () => {
   notify.mockReset();
   notify.mockResolvedValue(undefined);
   startMotion.mockReset();
+  files.clear();
 });
 afterEach(async () => {
   await store.close();
@@ -117,4 +121,54 @@ test('a drive completed on the Drive screen makes "Export last drive" available 
 
   await waitFor(() => expect(screen.getByTestId('settings-export')).toBeTruthy());
   expect(screen.getByTestId('settings-export-text').props.children).toContain(101);
+});
+
+test('deleting the history also removes exported sensor data', async () => {
+  confirm.mockResolvedValue(true);
+  files.set('cache/featherfoot-debug-2.json', 'samples');
+  files.set('document/featherfoot-debug-1.json', 'samples');
+  files.set('document/SQLite', 'not an export');
+  await renderSettings();
+
+  await fireEvent.press(screen.getByTestId('settings-delete'));
+  await waitFor(() => expect(notify).toHaveBeenCalled());
+
+  expect([...files.keys()]).toEqual(['document/SQLite']);
+});
+
+test('deleting the history also clears the last drive from the Drive screen and the export', async () => {
+  confirm.mockResolvedValue(true);
+  const motion = fakeMotion();
+  await render(
+    <PaperProvider theme={lightTheme}>
+      <DriveProvider store={store}>
+        <DriveScreen />
+        <SettingsScreen />
+      </DriveProvider>
+    </PaperProvider>,
+  );
+  await fireEvent.press(screen.getByTestId('drive-start'));
+  await waitFor(() => expect(screen.getByTestId('drive-stop')).toBeTruthy());
+  for (let i = 0; i <= 100; i++) {
+    motion.push({ x: 0, y: 0, z: 1 + (i % 2 === 0 ? 0.01 : -0.01), t: i * 100 });
+  }
+  await fireEvent.press(screen.getByTestId('drive-stop'));
+  await waitFor(() => expect(screen.getByTestId('drive-summary')).toBeTruthy());
+
+  await fireEvent.press(screen.getByTestId('settings-delete'));
+
+  await waitFor(() => expect(screen.queryByTestId('drive-summary')).toBeNull());
+  expect(screen.queryByTestId('drive-last-trip')).toBeNull();
+  expect(screen.queryByTestId('settings-export')).toBeNull();
+});
+
+test('a delete that fails is reported, not claimed as done', async () => {
+  confirm.mockResolvedValue(true);
+  jest.spyOn(store, 'deleteAllTrips').mockRejectedValueOnce(new Error('database is locked'));
+  await renderSettings();
+
+  await fireEvent.press(screen.getByTestId('settings-delete'));
+
+  await waitFor(() => expect(notify).toHaveBeenCalledWith('Could not delete', 'database is locked'));
+  expect(notify).toHaveBeenCalledTimes(1);
 });

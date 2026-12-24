@@ -17,6 +17,7 @@ import {
   BottomNavigation,
   PaperProvider,
   Text,
+  useTheme,
 } from 'react-native-paper';
 
 import { DriveProvider } from './DriveContext';
@@ -27,15 +28,7 @@ import { StatsScreen } from './screens/Stats';
 import { openStore } from './storage/openStore';
 import { darkTheme, lightTheme, type Theme } from './theme';
 
-type TabName = 'Drive' | 'Stats' | 'Settings';
-
 const Tab = createBottomTabNavigator();
-
-const TAB_ICONS: Record<TabName, keyof typeof MaterialCommunityIcons.glyphMap> = {
-  Drive: 'leaf',
-  Stats: 'chart-bar',
-  Settings: 'cog-outline',
-};
 
 /**
  * Bridges our generated Material 3 palettes into react-navigation's own
@@ -52,9 +45,14 @@ const { LightTheme: NAV_LIGHT_THEME, DarkTheme: NAV_DARK_THEME } = adaptNavigati
 /**
  * Screens render with headerShown: false, so nothing else pads the status bar
  * / camera-cutout area away from a screen's own content.
+ *
+ * Call it at module scope only: a wrapper made during render is a new component
+ * type each time, so React would remount the screen and a running drive would be
+ * lost the moment the phone switched between light and dark.
  */
-function withTopInset(Screen: React.ComponentType, theme: Theme) {
+function withTopInset(Screen: React.ComponentType) {
   return function ScreenWithTopInset() {
+    const theme = useTheme<Theme>();
     return (
       <SafeAreaView
         edges={['top']}
@@ -65,6 +63,12 @@ function withTopInset(Screen: React.ComponentType, theme: Theme) {
     );
   };
 }
+
+const TABS = [
+  { name: 'Drive', icon: 'leaf', component: withTopInset(DriveScreen) },
+  { name: 'Stats', icon: 'chart-bar', component: withTopInset(StatsScreen) },
+  { name: 'Settings', icon: 'cog-outline', component: withTopInset(SettingsScreen) },
+] as const;
 
 /**
  * A Material 3 bottom navigation bar (elevated surface, pill-shaped active
@@ -109,23 +113,20 @@ function MaterialTabBar({ navigation, state, descriptors, insets }: BottomTabBar
   );
 }
 
-function Tabs({ theme }: { theme: Theme }) {
+function Tabs() {
   return (
     <Tab.Navigator
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <MaterialTabBar {...props} />}
     >
-      {(Object.keys(TAB_ICONS) as TabName[]).map((name) => (
+      {TABS.map(({ name, icon, component }) => (
         <Tab.Screen
           key={name}
           name={name}
-          component={withTopInset(
-            { Drive: DriveScreen, Stats: StatsScreen, Settings: SettingsScreen }[name],
-            theme,
-          )}
+          component={component}
           options={{
             tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons name={TAB_ICONS[name]} color={color} size={size} />
+              <MaterialCommunityIcons name={icon} color={color} size={size} />
             ),
           }}
         />
@@ -178,7 +179,7 @@ export default function App() {
         <SafeAreaProvider>
           <DriveProvider store={store}>
             <NavigationContainer theme={navTheme}>
-              <Tabs theme={theme} />
+              <Tabs />
             </NavigationContainer>
           </DriveProvider>
         </SafeAreaProvider>
