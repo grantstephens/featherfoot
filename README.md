@@ -60,7 +60,8 @@ Three screens:
   braking/cornering/acceleration traffic light, and share it. Android only gives sensor
   data to the app that's on screen, so if you switch to another app (navigation, say)
   Featherfoot **pauses by itself** and picks up again when you come back; the time it
-  couldn't see isn't scored, and the summary tells you how much there was.
+  couldn't see isn't scored, and the summary tells you how much there was. The drive so
+  far is saved each time you switch away, so it survives Android closing the app.
 - **Stats** — your lifetime average, best drive, total time behind the wheel, and a
   "your last 5 drives vs. the 5 before" trend so you can see whether you're actually
   getting smoother.
