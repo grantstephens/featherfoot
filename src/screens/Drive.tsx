@@ -166,8 +166,29 @@ export function DriveScreen() {
     subscriptionRef.current = null;
   }
 
+  function tripSoFar(engine: SmoothnessEngine): Trip {
+    return {
+      startedAt: startedAtRef.current,
+      endedAt: formatTimestamp(new Date()),
+      seconds: Math.round(engine.seconds),
+      score: engine.score,
+    };
+  }
+
+  /**
+   * Android may kill the app while it is off screen, which is most of a drive
+   * spent in a navigation app. Save what has been driven so far; stop()
+   * overwrites it under the same startedAt.
+   */
+  function checkpoint(engine: SmoothnessEngine): void {
+    if (!isDriveWorthSaving(engine.seconds, engine.liveSeconds)) return;
+    // Nobody is looking at a failure here; stop() saves again and reports its own.
+    store.putTrip(tripSoFar(engine)).catch(() => {});
+  }
+
   function pause(): void {
     if (!engineRef.current || pausedAtRef.current !== null) return;
+    checkpoint(engineRef.current);
     detachMotion();
     pausedAtRef.current = Date.now();
     setPaused(true);
@@ -293,15 +314,11 @@ export function DriveScreen() {
     setDriving(false);
     if (!engine || !isDriveWorthSaving(engine.seconds, engine.liveSeconds)) return;
 
-    const trip: Trip = {
-      startedAt: startedAtRef.current,
-      endedAt: formatTimestamp(new Date()),
-      seconds: Math.round(engine.seconds),
-      score: engine.score,
-    };
+    const trip = tripSoFar(engine);
     let priorTrips: Trip[];
     try {
-      priorTrips = await store.trips();
+      // Without this drive's own checkpoint.
+      priorTrips = (await store.trips()).filter((t) => t.startedAt !== trip.startedAt);
       await store.putTrip(trip);
     } catch (err) {
       await notify('Could not save drive', err instanceof Error ? err.message : 'The drive could not be saved.');

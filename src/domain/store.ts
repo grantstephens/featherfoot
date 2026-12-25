@@ -10,8 +10,8 @@ import type { Trip } from './trip';
 export interface Store {
   /**
    * putTrip writes a trip, replacing any existing trip with the same
-   * startedAt (which cannot happen in practice — one engine per trip — but
-   * makes retries safe).
+   * startedAt. The Drive screen relies on this: it saves a drive in progress
+   * each time the app leaves the screen, then again when the drive ends.
    */
   putTrip(trip: Trip): Promise<void>;
 
