@@ -15,7 +15,7 @@ module.exports = {
     {
       displayName: 'logic',
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/src/(domain|storage|platform)/**/*.test.ts'],
+      testMatch: ['<rootDir>/src/(debug|domain|storage|platform)/**/*.test.ts'],
       transform: {
         '^.+\\.tsx?$': ['babel-jest', { presets: ['babel-preset-expo'] }],
       },

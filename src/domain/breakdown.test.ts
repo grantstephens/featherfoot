@@ -216,6 +216,22 @@ describe.each(ORIENTATIONS)('with the phone $name', ({ rot }) => {
     expect(analyse(simulate(right(120, 20), rot)).braking.events).toBe(1);
   });
 
+  test('blips either side of a stretch with no sensor data are not one long event', () => {
+    const blip: Seg = { s: 0.7, along: -0.45 };
+    // Each blip is over the threshold for well under the minimum event length;
+    // the second lands just as the settling time after the hole runs out.
+    const segs = [...ordinary(), blip, { s: 9.5, gapBefore: 100 }, blip, cruise(10)];
+    expect(analyse(simulate(segs, rot)).braking.events).toBe(0);
+  });
+
+  test('a gyroscope that does not come back after a pause does not turn everything green', () => {
+    const before = ordinary();
+    const segs = [...before, { s: 4, gapBefore: 100 }, cruise(15), ...longEvent(-0.4), cruise(10), ...longEvent(-0.4), cruise(8)];
+    const beforeSamples = Math.round(before.reduce((a, seg) => a + seg.s, 0) * HZ);
+    const samples = simulate(segs, rot).map((s, i) => (i < beforeSamples ? s : { x: s.x, y: s.y, z: s.z, t: s.t }));
+    expect(analyse(samples).braking.events).toBe(2);
+  });
+
   test('a phone bumped while being mounted, or tapped to end the drive, is not a harsh event', () => {
     const jolt: Seg[] = [{ s: 0.1, along: 3, alat: -2 }, { s: 0.1, along: -3, alat: 2 }];
     const segs = [...jolt, ...ordinary(), ...jolt];

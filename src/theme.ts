@@ -1,4 +1,12 @@
-import { argbFromHex, hexFromArgb, themeFromSourceColor } from '@material/material-color-utilities';
+import {
+  argbFromHex,
+  argbFromRgb,
+  blueFromArgb,
+  greenFromArgb,
+  hexFromArgb,
+  redFromArgb,
+  themeFromSourceColor,
+} from '@material/material-color-utilities';
 import { MD3DarkTheme, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
 /**
@@ -34,20 +42,37 @@ function toHexColors(scheme: { toJSON(): Record<string, number> }): Record<strin
 
 const generated = themeFromSourceColor(argbFromHex(SEED_COLOR));
 
+/** How much primary Material 3 lays over the surface at elevation levels 1 to 5. */
+const ELEVATION_TINTS = [0.05, 0.08, 0.11, 0.12, 0.14] as const;
+
+/**
+ * The elevated-surface colours (cards, the navigation bar). The generator
+ * doesn't produce them, and Paper's defaults are tinted with its purple.
+ */
+function elevationColors(surface: string, primary: string): MD3Theme['colors']['elevation'] {
+  const from = argbFromHex(surface);
+  const to = argbFromHex(primary);
+  const [level1, level2, level3, level4, level5] = ELEVATION_TINTS.map((tint) => {
+    const mix = (channel: (argb: number) => number) =>
+      Math.round(channel(from) + (channel(to) - channel(from)) * tint);
+    return hexFromArgb(argbFromRgb(mix(redFromArgb), mix(greenFromArgb), mix(blueFromArgb)));
+  });
+  return { level0: 'transparent', level1: level1!, level2: level2!, level3: level3!, level4: level4!, level5: level5! };
+}
+
 /**
  * Paper's own MD3LightTheme/MD3DarkTheme supply every color role the type
- * requires (elevation overlays, disabled states, backdrop, …); spreading the
- * generated roles on top only replaces the ones the algorithm actually
- * produced, so nothing is ever missing.
+ * requires (disabled states, backdrop, …); spreading the generated roles on
+ * top only replaces the ones the algorithm actually produced, so nothing is
+ * ever missing.
  */
-export const lightTheme: MD3Theme = {
-  ...MD3LightTheme,
-  colors: { ...MD3LightTheme.colors, ...toHexColors(generated.schemes.light) },
-};
+function withSeedColors(base: MD3Theme, scheme: { toJSON(): Record<string, number> }): MD3Theme {
+  const colors = { ...base.colors, ...toHexColors(scheme) };
+  return { ...base, colors: { ...colors, elevation: elevationColors(colors.surface, colors.primary) } };
+}
 
-export const darkTheme: MD3Theme = {
-  ...MD3DarkTheme,
-  colors: { ...MD3DarkTheme.colors, ...toHexColors(generated.schemes.dark) },
-};
+export const lightTheme: MD3Theme = withSeedColors(MD3LightTheme, generated.schemes.light);
+
+export const darkTheme: MD3Theme = withSeedColors(MD3DarkTheme, generated.schemes.dark);
 
 export type Theme = MD3Theme;

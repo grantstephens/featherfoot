@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Text, useTheme } from 'react-native-paper';
 
+import { deleteExports } from '../debug/capture';
 import { useDrive } from '../DriveContext';
 import { confirm, notify } from '../platform/confirm';
 import type { Theme } from '../theme';
@@ -21,13 +22,26 @@ export function SettingsScreen() {
       'This permanently removes every recorded drive, including your best score. This cannot be undone.',
     );
     if (!ok) return;
-    await store.deleteAllTrips();
-    bump();
+    try {
+      await store.deleteAllTrips();
+      // The raw sensor data is driving history too.
+      capture?.clear();
+      deleteExports();
+    } catch (err) {
+      await notify('Could not delete', err instanceof Error ? err.message : 'Deleting failed.');
+      return;
+    } finally {
+      bump();
+    }
     await notify('Deleted', 'Your driving history has been cleared.');
   }
 
   async function handleExport(): Promise<void> {
-    await capture?.exportAndShare();
+    try {
+      await capture?.exportAndShare();
+    } catch (err) {
+      await notify('Could not export', err instanceof Error ? err.message : 'Exporting failed.');
+    }
   }
 
   return (

@@ -32,6 +32,20 @@ export interface CaptureRow {
   live: boolean;
 }
 
+const EXPORT_NAME = /^featherfoot-debug-\d+\.json$/;
+
+/**
+ * deleteExports removes every export written so far, including those earlier
+ * versions left in the documents directory, where they were never cleaned up.
+ */
+export function deleteExports(): void {
+  for (const directory of [Paths.cache, Paths.document]) {
+    for (const entry of directory.list()) {
+      if (entry instanceof File && EXPORT_NAME.test(entry.name)) entry.delete();
+    }
+  }
+}
+
 export class Capture {
   private rows: CaptureRow[] = [];
 
@@ -43,9 +57,18 @@ export class Capture {
     return this.rows.length;
   }
 
-  /** exportAndShare writes the buffered rows to a JSON file and opens the OS share sheet. */
+  clear(): void {
+    this.rows = [];
+  }
+
+  /**
+   * exportAndShare writes the buffered rows to a JSON file and opens the OS
+   * share sheet. The file lives in the cache directory (not backed up, and
+   * Android may reclaim it) and replaces any earlier export.
+   */
   async exportAndShare(): Promise<void> {
-    const file = new File(Paths.document, `featherfoot-debug-${Date.now()}.json`);
+    deleteExports();
+    const file = new File(Paths.cache, `featherfoot-debug-${Date.now()}.json`);
     file.create();
     file.write(JSON.stringify(this.rows));
     if (await Sharing.isAvailableAsync()) {

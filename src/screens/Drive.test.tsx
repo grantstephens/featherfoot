@@ -142,6 +142,14 @@ test('the idle screen shows a lifetime average, not points, and the last trip ha
   expect(lastTripValue).toMatch(/^\d+%$/);
 });
 
+test('a drive that cannot be saved is reported, not silently lost', async () => {
+  jest.spyOn(store, 'putTrip').mockRejectedValueOnce(new Error('disk full'));
+  await finishSmoothDrive();
+
+  await waitFor(() => expect(notify).toHaveBeenCalledWith('Could not save drive', 'disk full'));
+  expect(screen.queryByTestId('drive-summary')).toBeNull();
+});
+
 test('a trip shorter than the minimum is discarded, not saved', async () => {
   const motion = fakeMotion();
   await renderDrive(store);

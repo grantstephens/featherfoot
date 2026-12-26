@@ -26,9 +26,10 @@ const CHART_TRIPS = 20;
 export function improvementText(improvement: number): string {
   const rounded = Math.round(Math.abs(improvement));
   if (rounded === 0) return 'Holding steady over your last 5 drives.';
+  const points = rounded === 1 ? 'percentage point' : 'percentage points';
   return improvement > 0
-    ? `Up ${rounded} percentage points over your last 5 drives — smoother driving.`
-    : `Down ${rounded} percentage points over your last 5 drives.`;
+    ? `Up ${rounded} ${points} over your last 5 drives — smoother driving.`
+    : `Down ${rounded} ${points} over your last 5 drives.`;
 }
 
 /**
