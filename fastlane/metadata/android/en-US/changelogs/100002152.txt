@@ -1,0 +1,9 @@
+Fixed:
+- A drive is no longer lost when the phone switches between light and dark mode
+- The drive so far is saved when you leave the app, so it survives Android closing it
+- Deleting your driving history now removes raw sensor exports too
+- Failed saves, deletes and exports now show an error
+- Two end-of-drive rating mistakes
+- No more purple tint on cards
+
+Also uses less memory while recording.
