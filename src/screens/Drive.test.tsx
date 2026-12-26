@@ -435,6 +435,46 @@ describe('pausing while Featherfoot is not on screen', () => {
     expect(trips[0]!.seconds).toBeLessThan(30);
   });
 
+  test('the drive so far is saved on leaving the screen, in case Android kills the app', async () => {
+    const app = fakeAppState();
+    const motion = fakeMotion();
+    await renderDrive(store);
+    await startDriving();
+    smooth(motion, 0, 10);
+
+    await app.go('background');
+
+    await waitFor(async () => expect(await store.trips()).toHaveLength(1));
+    expect((await store.trips())[0]!.seconds).toBeGreaterThanOrEqual(9);
+  });
+
+  test('a drive saved on leaving the screen is still one drive when it ends, not its own rival', async () => {
+    const app = fakeAppState();
+    const motion = fakeMotion();
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+    await renderDrive(store);
+    await startDriving();
+    // Rough first, so the drive's final score beats the one saved part-way.
+    for (let i = 0; i <= 100; i++) {
+      motion.push({ x: 0, y: 0, z: 1 + (i % 2 === 0 ? 0.08 : -0.08), t: i * 100 });
+    }
+    await app.go('background');
+    await app.go('active');
+    await waitFor(() => expect(startMotion).toHaveBeenCalledTimes(2));
+    const [partial] = await store.trips();
+    smooth(motion, 300_000, 60);
+
+    await fireEvent.press(screen.getByTestId('drive-stop'));
+    await waitFor(() => expect(screen.getByTestId('drive-summary')).toBeTruthy());
+
+    const trips = await store.trips();
+    expect(trips).toHaveLength(1);
+    expect(trips[0]!.score).toBeGreaterThan(partial!.score);
+    expect(screen.queryByTestId('drive-milestone')).toBeNull();
+    await fireEvent.press(screen.getByTestId('drive-share'));
+    expect(share.mock.calls[0]![0]).toMatchObject({ message: expect.stringContaining('#1 ') });
+  });
+
   test('the post-drive summary says how long Featherfoot was off screen', async () => {
     let now = 1_000_000;
     jest.spyOn(Date, 'now').mockImplementation(() => now);

@@ -116,7 +116,8 @@ except `App.tsx`.
   leaving the screen detaches the sensors and shows "Paused", returning re-attaches them to
   the *same* engine, breakdown and capture (a generation counter makes a restart that is
   overtaken by another away-trip shut itself down instead of leaking a subscription). The
-  post-drive card notes how long it was off screen. This stays inside "no background
+  post-drive card notes how long it was off screen. Leaving also saves the drive so far
+  (same `startedAt`, overwritten by End Drive), in case Android kills the app. This stays inside "no background
   scoring" — nothing runs while away; a foreground service would be needed to score through
   navigation, and was deliberately not taken (new permissions, persistent notification).
   `SmoothnessEngine` treats any `MAX_SAMPLE_GAP_S` silence as a hole whatever its cause:
