@@ -288,7 +288,7 @@ test('ending a drive shows a braking / cornering / acceleration traffic-light su
 });
 
 test('the summary can be shared as a Wordle-style card through the OS share sheet', async () => {
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await finishSmoothDrive();
 
   await fireEvent.press(screen.getByTestId('drive-share'));
@@ -309,7 +309,7 @@ test('the trip number counts up through the driving history', async () => {
     seconds: 600,
     score: 80,
   });
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await finishSmoothDrive();
 
   await fireEvent.press(screen.getByTestId('drive-share'));
@@ -451,7 +451,7 @@ describe('pausing while Featherfoot is not on screen', () => {
   test('a drive saved on leaving the screen is still one drive when it ends, not its own rival', async () => {
     const app = fakeAppState();
     const motion = fakeMotion();
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
     await renderDrive(store);
     await startDriving();
     // Rough first, so the drive's final score beats the one saved part-way.

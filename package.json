@@ -7,31 +7,32 @@
     "@material/material-color-utilities": "^0.4.0",
     "@react-navigation/bottom-tabs": "^7.24.0",
     "@react-navigation/native": "^7.5.5",
-    "expo": "~57.0.34",
-    "expo-asset": "~57.0.22",
-    "expo-file-system": "~57.0.7",
-    "expo-font": "~57.0.4",
-    "expo-keep-awake": "~57.0.2",
-    "expo-sensors": "~57.0.3",
-    "expo-sharing": "~57.0.27",
-    "expo-sqlite": "~57.0.7",
-    "expo-status-bar": "~57.0.1",
-    "expo-system-ui": "~57.0.4",
-    "react": "19.2.3",
-    "react-native": "0.86.3",
+    "expo": "~58.1.5",
+    "expo-asset": "~58.0.21",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-keep-awake": "~58.0.4",
+    "expo-sensors": "~58.0.5",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "react-native-paper": "^5.15.5",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "~4.26.0",
-    "react-native-svg": "15.15.4"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/node": "^26.6.4",
-    "@types/react": "~19.2.2",
-    "babel-preset-expo": "~57.0.17",
+    "@types/react": "~19.3.0",
+    "babel-preset-expo": "~58.0.0",
     "jest": "~30.5.1",
-    "jest-expo": "57.0.6",
+    "jest-expo": "~58.0.18",
     "typescript": "~7.1.2"
   },
   "scripts": {
@@ -41,5 +42,12 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
+  }
 }

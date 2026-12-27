@@ -87,7 +87,7 @@ function Layer({
 }: {
   testID: string;
   color: string;
-  opacity: Animated.AnimatedInterpolation<number> | Animated.AnimatedMultiplication<number>;
+  opacity: Animated.AnimatedInterpolation<number> | Animated.AnimatedMultiplication;
 }) {
   const id = `${testID}-gradient`;
   return (

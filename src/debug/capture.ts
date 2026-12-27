@@ -131,7 +131,7 @@ export class Capture {
     deleteExports();
     const file = new File(Paths.cache, `featherfoot-debug-${Date.now()}.json`);
     file.create();
-    file.write(this.toJson());
+    file.writeSync(this.toJson());
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri);
     }
