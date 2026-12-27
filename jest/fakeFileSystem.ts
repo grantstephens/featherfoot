@@ -30,7 +30,7 @@ export class File {
     files.set(this.uri, '');
   }
 
-  write(content: string): void {
+  writeSync(content: string): void {
     files.set(this.uri, content);
   }
 
