@@ -1,0 +1,3 @@
+First stable release.
+
+Featherfoot scores how smoothly you drive using only your phone's motion sensors, with a leaf and a live percentage to show how you're doing. Everything stays on your phone: no account, no GPS, no network requests.
